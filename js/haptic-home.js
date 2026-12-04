@@ -161,10 +161,9 @@ if (introLines.length) {
 }
 
 const originTitle = document.querySelector('#origin-title');
-const originWord = originTitle?.querySelector('.origin-story-reel em');
-const originReplay = document.querySelector('[data-origin-replay]');
+const originWord = originTitle?.querySelector('.origin-story-reel');
 
-if (originWord?.animate && originReplay) {
+if (originWord?.animate) {
   const letterDuration = 300;
   const letterDelay = 122;
   const letters = [...originWord.textContent].map(character => {
@@ -216,7 +215,6 @@ if (originWord?.animate && originReplay) {
     : null;
 
   function syncMotionPreference() {
-    originReplay.hidden = reduced.matches;
     observer?.disconnect();
     if (reduced.matches || !observer) {
       for (const animation of animations) animation.finish();
@@ -228,7 +226,6 @@ if (originWord?.animate && originReplay) {
     observer.observe(originTitle);
   }
 
-  originReplay.addEventListener('click', playLetters);
   reduced.addEventListener('change', syncMotionPreference);
   syncMotionPreference();
 }

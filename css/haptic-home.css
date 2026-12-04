@@ -699,57 +699,23 @@ body{line-height:1.2;}
   padding-block: clamp(50px, 5vw, 72px) clamp(50px, 4.45vw, 64px);
 }
 
-.origin-story-header {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 5px 10px;
-  margin-bottom: 26px;
-}
-
 .origin-story-inner h2 {
-  color: #101114;
-  font-size: clamp(46px, 5.26vw, 76px);
-  font-weight: 520;
+  margin-bottom: 26px;
+  color: var(--ink);
+  font-size: clamp(46px, 5.55vw, 80px);
+  font-weight: 600;
   line-height: 1;
   letter-spacing: -.056em;
 }
 
 .origin-story-reel {
-  display: inline-grid;
+  display: inline-block;
   clip-path: inset(-.08em -.15em -.14em -.08em);
   white-space: nowrap;
 }
 
-.origin-story-inner h2 em {
-  color: #365875;
-  font-family: "Aeonik", Inter, sans-serif;
-  font-weight: 510;
-}
-
 .origin-story-letter {
   display: inline-block;
-}
-
-.origin-story-replay:not([hidden]) {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 44px;
-  aspect-ratio: 1;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  font-size: clamp(20px, 1.83vw, 26px);
-  line-height: 1;
-}
-
-.origin-story-replay span {
-  transition: transform .26s ease;
-}
-
-.origin-story-replay:is(:hover, :focus-visible) span {
-  transform: rotate(-12deg) scale(1.07);
 }
 
 .origin-story-inner p {
