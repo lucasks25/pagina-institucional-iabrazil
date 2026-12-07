@@ -1,4 +1,4 @@
-import {mountBrandCarousel} from './brand-carousel.js?v=20261105-h4';
+import {mountBrandCarousel} from './brand-carousel.js?v=20261207-numeros';
 import Lenis from './vendor/lenis/lenis.mjs';
 import './decorative-video.js?v=20261111-v1';
 document.querySelectorAll('[data-brand-carousel]').forEach(mountBrandCarousel);
@@ -68,11 +68,16 @@ document.querySelector('[data-close-contact]')?.addEventListener('click',()=>dia
 dialog?.addEventListener('close',()=>{if(location.hash==='#analise')history.replaceState(history.state,'',location.pathname+location.search);syncSmooth();});
 dialog?.addEventListener('click',event=>{if(event.target===dialog){const r=dialog.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)dialog.close();}});
 const hero=document.querySelector('.haptic-hero'),rail=document.querySelector('.contact-rail');
+let projectNoticeItem;
 if(rail){
   rail.querySelectorAll('.floating-card').forEach(card=>{
     const brandMark=card.querySelector('.floating-mark:not(.work-mark)');
     if(brandMark && !brandMark.querySelector('img')){const symbol=document.createElement('img');symbol.src=new URL('../assets/brand-symbol.svg',import.meta.url).href;symbol.alt='';symbol.width=30;symbol.height=30;brandMark.replaceChildren(symbol);}
     const item=document.createElement('div');item.className='floating-item';
+    if (card.classList.contains('project-notice')) {
+      item.classList.add('floating-item--project');
+      projectNoticeItem = item;
+    }
     card.before(item);item.append(card);
     const dismiss=document.createElement('button');
     dismiss.type='button';dismiss.className='rail-dismiss';dismiss.setAttribute('aria-label',`Fechar ${card.querySelector('strong')?.textContent.toLowerCase()||'atalho'}`);
@@ -83,9 +88,37 @@ if(rail){
     card.append(arrow);
   });
 }
-let heroVisible=true;const syncHero=()=>{document.documentElement.classList.toggle('hero-running',heroVisible&&!document.hidden&&!reduced.matches);document.querySelector('.site-header')?.classList.toggle('is-on-light',!hero||!heroVisible);};
-if(hero&&'IntersectionObserver'in window)new IntersectionObserver(([entry])=>{heroVisible=entry.isIntersecting;syncHero();}).observe(hero);
-syncHero();reduced.addEventListener('change',syncHero);document.addEventListener('visibilitychange',syncHero);
+const siteHeader = document.querySelector('.site-header');
+const heroInViewport = () => {
+  const bounds = hero?.getBoundingClientRect();
+  return Boolean(bounds && bounds.bottom > 0 && bounds.top < innerHeight);
+};
+
+let heroVisible = heroInViewport();
+function syncHero() {
+  document.documentElement.classList.toggle('hero-running', heroVisible && !document.hidden && !reduced.matches);
+  siteHeader?.classList.toggle('is-on-light', !heroVisible || hero?.classList.contains('hero--light'));
+  if (projectNoticeItem) {
+    projectNoticeItem.inert = !heroVisible;
+    projectNoticeItem.classList.toggle('is-outside-hero', !heroVisible);
+  }
+}
+
+function refreshHero() {
+  heroVisible = heroInViewport();
+  syncHero();
+}
+
+if (hero && 'IntersectionObserver' in window) {
+  new IntersectionObserver(refreshHero, {threshold: [0, .001]}).observe(hero);
+} else if (hero) {
+  addEventListener('scroll', refreshHero, {passive: true});
+  addEventListener('resize', refreshHero);
+}
+addEventListener('pageshow', refreshHero);
+reduced.addEventListener('change', syncHero);
+document.addEventListener('visibilitychange', syncHero);
+syncHero();
 
 // Mesmas molas declaradas nos dados de entrada da referência, amostradas em WAAPI.
 function springFrames(distance,stiffness,damping,mass){
@@ -100,7 +133,7 @@ function springFrames(distance,stiffness,damping,mass){
 }
 if(!reduced.matches){
   const entrances=[];
-  const heroEntrances = [
+  const heroEntrances = hero?.classList.contains('hero--light') ? [] : [
     [document.querySelector('.hero-content h1'), 50, 60, 200],
     [document.querySelector('.hero-description'), 50, 60, 250],
     [document.querySelector('.hero-actions'), 50, 60, 300],
@@ -160,72 +193,32 @@ if (introLines.length) {
   revealIntro();
 }
 
-const originTitle = document.querySelector('#origin-title');
-const originWord = originTitle?.querySelector('.origin-story-reel');
-
-if (originWord?.animate) {
-  const letterDuration = 300;
-  const letterDelay = 122;
-  const letters = [...originWord.textContent].map(character => {
-    const letter = document.createElement('span');
-    letter.className = 'origin-story-letter';
-    letter.textContent = character;
-    return letter;
-  });
-  originWord.replaceChildren(...letters);
-
-  const animations = letters.map((letter, index) => letter.animate([
-    { opacity: 0, transform: 'translateY(.82em)' },
-    { opacity: 1, transform: 'translateY(-.025em)', offset: .87 },
-    { opacity: 1, transform: 'translateY(0)' },
-  ], {
-    duration: letterDuration,
-    delay: index * letterDelay,
-    fill: 'both',
-    easing: 'cubic-bezier(.31, .58, .3, 1)',
+const metrics = document.querySelector('#numeros');
+if (metrics) {
+  const counters = [...metrics.querySelectorAll('[data-count]')].map(element => ({
+    element,
+    value: Number(element.dataset.count),
   }));
+  let frame = 0;
 
-  function rewindLetters() {
-    for (const animation of animations) {
-      animation.pause();
-      animation.currentTime = 0;
+  function drawMetrics() {
+    frame = 0;
+    const start = innerHeight * .92;
+    const length = innerHeight * .43;
+    const top = metrics.getBoundingClientRect().top;
+    const progress = reduced.matches ? 1 : Math.max(0, Math.min(1, (start - top) / length));
+    for (const { element, value } of counters) {
+      const number = String(Math.round(value * progress));
+      if (element.textContent !== number) element.textContent = number;
     }
   }
 
-  function playLetters() {
-    for (const animation of animations) {
-      animation.currentTime = 0;
-      animation.play();
-    }
+  function queueMetrics() {
+    if (!frame) frame = requestAnimationFrame(drawMetrics);
   }
 
-  let revealed = false;
-  const observer = 'IntersectionObserver' in window
-    ? new IntersectionObserver(([entry]) => {
-      if (reduced.matches) return;
-
-      if (!entry.isIntersecting) {
-        revealed = false;
-        rewindLetters();
-      } else if (!revealed && entry.intersectionRatio >= .18) {
-        revealed = true;
-        playLetters();
-      }
-    }, { threshold: .18, rootMargin: '0px 0px -6% 0px' })
-    : null;
-
-  function syncMotionPreference() {
-    observer?.disconnect();
-    if (reduced.matches || !observer) {
-      for (const animation of animations) animation.finish();
-      return;
-    }
-
-    revealed = false;
-    rewindLetters();
-    observer.observe(originTitle);
-  }
-
-  reduced.addEventListener('change', syncMotionPreference);
-  syncMotionPreference();
+  addEventListener('scroll', queueMetrics, { passive: true });
+  addEventListener('resize', queueMetrics, { passive: true });
+  reduced.addEventListener('change', queueMetrics);
+  queueMetrics();
 }

@@ -1,179 +1,365 @@
-/* Home portfolio. The catalog continues to use the shared project styles. */
-.haptic-home #cases {
-  --work-ease: cubic-bezier(.22, 1, .36, 1);
-  --featured-caption-space: 62px;
-  padding-bottom: clamp(52px, 7vw, 104px);
-  scroll-margin-top: 44px;
+.haptic-home main > #cases {
+  max-width: 1800px;
+  margin: 0 auto;
+  padding: 60px 20px;
+  scroll-margin-top: 20px;
 }
 
 .featured-work-header {
   display: flex;
-  align-items: end;
+  align-items: baseline;
   justify-content: space-between;
   gap: 24px;
-  padding-top: 24px;
-  margin-bottom: clamp(24px, 3.5vw, 52px);
-}
-
-.featured-work-kicker {
-  color: #55555b;
-  font-size: 13px;
-  margin-bottom: 14px;
+  margin-bottom: 32px;
 }
 
 .featured-work-header h2 {
-  font: 500 clamp(34px, 5.1vw, 80px)/.99 var(--heading);
-  letter-spacing: -.054em;
+  font: 500 24px/1 var(--heading);
+  letter-spacing: -.02em;
 }
 
-.featured-work-intro {
-  max-width: 30ch;
-  color: #55555b;
-  font-size: clamp(15px, 1.3vw, 19px);
-  line-height: 1.42;
+.featured-work-header p, .featured-work-more {
+  font: 500 16px/1.2 var(--heading);
 }
+
+.featured-work-header p { color: #858585; }
+.featured-work-header a, .featured-work-more { color: #101010; }
+.featured-work-header a:hover, .featured-work-more:hover { text-decoration: underline; }
+.featured-work-more { display: none; }
 
 .haptic-home #cases .work-grid-featured {
-  --case-row: clamp(256px, 24vw, 420px);
+  grid-template: none / repeat(3, minmax(0, 1fr));
+  gap: 12px;
 }
 
-.haptic-home #cases .work-card {
+.haptic-home #cases .work-grid-featured .work-card {
+  position: relative;
+  grid-area: auto;
+  aspect-ratio: .767778;
   border-radius: 12px;
 }
 
-.haptic-home #cases .project-scene::after {
+.haptic-home #cases .work-grid-featured .work-visual {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.haptic-home #cases .work-visual::before { display: none; }
+
+.haptic-home #cases .work-grid-featured .work-visual::after {
+  content: '';
+  display: block;
+  position: absolute;
   inset: 50% 0 0;
-  background: linear-gradient(transparent, #101317d9);
+  z-index: 2;
+  background: linear-gradient(transparent, rgb(0 0 0 / 50%));
+  pointer-events: none;
+}
+
+/* Photographic plates on the home cards. Project pages keep their own media. */
+.haptic-home #cases .work-card-nicodanny {
+  --feature-scene: url('../assets/project-previews/backgrounds/charcoal-stage.webp');
+  --feature-color: #15191a;
+  --screen-width: 93%;
+  --screen-offset: -3%;
+}
+
+.haptic-home #cases .work-card-grupo-amp {
+  --feature-scene: url('../assets/project-previews/backgrounds/olive-upholstery.webp');
+  --feature-color: #514922;
+  --screen-width: 97%;
+  --screen-angle: -7deg;
+  --screen-bezel: 6px;
+  --screen-offset: -5%;
+}
+
+.haptic-home #cases .work-card-icoracing {
+  --feature-scene: url('../assets/project-previews/backgrounds/walnut-alcove.webp');
+  --feature-color: #342519;
+}
+
+.haptic-home #cases .work-card-salute {
+  --feature-scene: url('../assets/project-previews/backgrounds/steel-studio.webp');
+  --feature-color: #313133;
+  --screen-offset: 2%;
+}
+
+.haptic-home #cases .work-card-vionex {
+  --feature-scene: url('../assets/project-previews/backgrounds/sage-mist.webp');
+  --feature-color: #596b63;
+  --screen-width: 90%;
+  --screen-offset: -7%;
+}
+
+.haptic-home #cases .work-card-flip {
+  --feature-scene: url('../assets/project-previews/backgrounds/wine-grain.webp');
+  --feature-color: #331717;
+  --screen-width: 88%;
+  --screen-offset: -2%;
+}
+
+.haptic-home #cases .work-grid-featured .work-visual {
+  background: var(--feature-color) var(--feature-scene) center / cover no-repeat;
 }
 
 .haptic-home #cases .project-scene__device {
-  inset: 8px clamp(8px, .75vw, 14px) var(--featured-caption-space);
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
   margin: 0;
+  transform: translateY(var(--screen-offset, 0%)) rotate(var(--screen-angle, 0deg));
 }
 
-.haptic-home #cases .project-scene--grupo-amp .project-scene__device {
-  top: 39px;
-}
-
-.haptic-home #cases .project-scene .work-caption {
-  bottom: 12px;
+.haptic-home #cases .project-scene__screen {
+  width: var(--screen-width, 92%);
+  max-width: none;
+  height: auto;
+  max-height: none;
+  border: var(--screen-bezel, 3px) solid #1a1b1b;
+  border-radius: 8px;
+  box-shadow: 1px 2px 1px #0007, 4px 12px 14px #1119, 7px 29px 44px -8px #1119;
 }
 
 .haptic-home #cases .project-milestone {
-  inset: 10px auto auto 10px;
+  z-index: 3;
+  inset: 16px 16px auto auto;
+  background: rgb(0 0 0 / 44%);
+  color: #fff;
+  font: 500 11px/1 var(--heading);
+  padding: 5px 6px;
 }
 
-.haptic-home #cases .project-scene .work-caption h3 {
-  font-size: clamp(15px, 1.2vw, 18px);
-}
+.haptic-home #cases .case-phone-preview { inset: 8% 5% 72px 17%; }
+.haptic-home #cases .case-phone { box-shadow: 6px 14px 26px #100a06ad, 2px 3px 6px #100a06b3; }
 
-.haptic-home #cases .project-scene .work-caption p {
-  font-size: 14px;
-  color: #e2e2e2;
-}
-
-.featured-project-label {
-  min-width: 0;
-}
-
-.featured-work-footer {
+.haptic-home #cases .work-grid-featured .work-caption {
+  position: absolute;
+  inset: auto 16px 16px;
+  z-index: 3;
   display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 12px 20px;
-  margin-top: clamp(24px, 3vw, 44px);
-  padding-top: 16px;
-  font-size: 15px;
-}
-
-.featured-work-footer a:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.featured-work-footer a:first-child {
-  color: #55555b;
-}
-
-.featured-work-all {
-  display: inline-flex;
   align-items: center;
-  gap: 8px;
+  justify-content: flex-start;
+  gap: 12px;
+  padding: 0;
+  color: #fff;
 }
 
-@media (max-width: 1180px) {
-  .haptic-home #cases .project-scene .work-caption {
-    gap: 8px;
-  }
+.haptic-home #cases .work-caption > div {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+}
 
-  .haptic-home #cases .project-scene .work-logo {
-    width: 32px;
-    height: 32px;
-    padding: 4px;
-  }
+.haptic-home #cases .work-grid-featured .work-caption :is(h3, p) {
+  margin: 0;
+  font: 500 16px/.8 var(--heading);
+  letter-spacing: -.02em;
+}
 
-  .haptic-home #cases .work-logo.brand-badge--grupo-amp {
-    width: 52px;
-  }
+.haptic-home #cases .work-grid-featured .work-caption p { color: rgb(255 255 255 / 75%); }
 
+.haptic-home #cases .work-grid-featured .work-logo {
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
+  border-radius: 8px;
+  padding: 5px;
+}
+
+.haptic-home #cases .work-logo.brand-badge--grupo-amp img {
+  position: absolute;
+  left: 9px;
+  top: 4px;
+  width: 143px;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  clip-path: polygon(0 0, 16% 0, 16% 52%, 12% 57%, 12% 100%, 0 100%);
+}
+
+#reviews[hidden],
+.client-reviews-note[hidden],
+.client-reviews-pause[hidden],
+.client-review[data-carousel-copy][hidden],
+[data-reviews-link][hidden] { display: none; }
+
+#reviews {
+  max-width: 1800px;
+  margin: 0 auto;
+  padding: clamp(60px, 6vw, 108px) max(20px, 4%) clamp(60px, 7vw, 124px);
+  scroll-margin-top: 24px;
+  color: #15161a;
+}
+
+.client-reviews-inner { max-width: 1120px; margin-inline: auto; }
+
+.client-reviews-header {
+  position: relative;
+  margin-bottom: clamp(20px, 2.3vw, 32px);
+}
+
+.client-reviews-header h2 {
+  font: 500 clamp(34px, 4vw, 58px)/1.02 var(--heading);
+  letter-spacing: -.04em;
+}
+
+.client-reviews-note {
+  margin-top: 12px;
+  color: #595c66;
+  font: 500 13px/1.4 var(--heading);
+}
+
+.client-reviews-pause {
+  position: absolute;
+  inset: auto 0 0 auto;
+  padding: 8px 14px;
+  border: 1px solid #e4e4e7;
+  border-radius: 24px;
+  background: #fff;
+  color: #21232a;
+}
+
+.client-reviews-pause:not(:focus-visible) {
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.client-review-list {
+  position: relative;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: clamp(15.5rem, 22vw, 17.5rem);
+  gap: 10px;
+  padding-block: 1px 10px;
+  overflow-x: auto;
+  scroll-behavior: auto;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: none;
+}
+
+.client-review {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 18px;
+  min-width: 0;
+  min-height: 166px;
+  padding: 18px;
+  border: 1px solid #e6e7e9;
+  border-radius: 14px;
+  background: #f7f7f8;
+}
+
+.client-review-copy {
+  margin: 0;
+  color: #28292e;
+  font: 500 .9375rem/1.48 var(--heading);
+  overflow-wrap: anywhere;
+}
+
+.client-review-copy p { margin: 0; }
+
+.client-review-person { display: flex; align-items: center; gap: 8px; }
+
+.client-review-avatar {
+  display: block;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  object-fit: cover;
+  border-radius: 50%;
+}
+
+.client-review-name {
+  color: #32343a;
+  font: 500 .875rem/1.2 var(--heading);
+}
+
+.client-review-list:focus-visible,
+.client-reviews-pause:focus-visible {
+  outline: 2px solid #526d99;
+  outline-offset: -2px;
+}
+
+@media (max-width: 600px) {
+  #reviews { padding-inline: 16px; }
+}
+
+@media (max-width: 365px) {
+  .client-reviews-header h2 { font-size: 32px; }
+}
+
+@media (min-width: 810px) and (max-width: 999px) {
+  .haptic-home #cases .work-grid-featured { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 809px) {
-  .featured-work-header {
-    align-items: start;
-    flex-direction: column;
-    gap: 12px;
-  }
-
-  .haptic-home #cases .work-grid-featured .work-visual.project-scene {
-    padding: 8px 8px 60px;
-  }
-
-  .haptic-home #cases .work-grid-featured .work-visual.project-scene--grupo-amp {
-    padding-top: 39px;
-  }
-
-  .haptic-home #cases .work-card .project-scene__device {
-    inset: auto;
+  .haptic-home main > #cases { padding: 20px 16px 60px; }
+  .featured-work-header { margin-bottom: 20px; }
+  .featured-work-header h2 { font-size: 16px; }
+  .featured-work-header p { display: none; }
+  .featured-work-more { display: inline-flex; gap: 6px; padding-block: 12px; margin-top: 12px; }
+  .haptic-home #cases .work-grid-featured { grid-template-columns: minmax(0, 1fr); }
+  .haptic-home #cases .work-grid-featured :is(.work-visual.project-scene, .work-visual-phone) {
+    height: 100%;
+    padding: 0;
   }
 }
 
-@media (max-width: 360px) {
-  .haptic-home #cases .work-grid-featured .work-visual.project-scene--vionex {
-    padding-bottom: 72px;
-  }
+@media (max-width: 370px) {
+  .haptic-home #cases .work-grid-featured .work-caption p { line-height: 1.1; }
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  #cases .work-card.is-awaiting-reveal:not(:focus-within) .work-visual {
-    opacity: 0;
-  }
-
-  #cases .work-card.is-entering .work-visual {
-    animation: featured-work-reveal .7s var(--work-ease) var(--work-delay, 0ms) both;
-  }
-
-  @keyframes featured-work-reveal {
-    from {
-      clip-path: inset(6% 0 16% round 12px);
-      opacity: 0;
-      transform: translateY(7px);
-    }
-    to {
-      clip-path: inset(0 round 12px);
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  #cases :is(.project-scene__screen, .case-phone) { transition: scale .6s cubic-bezier(.2,.7,.2,1); }
+  #cases .work-card:is(:hover, :focus-visible) :is(.project-scene__screen, .case-phone) { scale: 1.035; }
 }
 
-@media (hover: hover) and (pointer: fine) {
-  #cases .project-scene__screen {
-    transition: transform .52s var(--work-ease);
+@media (max-width: 809px) {
+  .haptic-home #cases .work-grid-featured {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: clamp(168px, 48vw, 270px) repeat(3, clamp(145px, 41vw, 224px));
+    grid-template-areas: 'nicodanny nicodanny' 'grupo-amp icoracing' 'salute icoracing' 'vionex flip';
+    gap: 8px;
   }
 
-  #cases .work-card:hover .project-scene__screen {
-    transform: translateY(-3px) scale(1.025);
+  .haptic-home #cases .work-grid-featured .work-card { aspect-ratio: auto; min-height: 0; }
+
+  .haptic-home #cases .work-grid-featured .work-card-nicodanny { grid-area: nicodanny; }
+  .haptic-home #cases .work-grid-featured .work-card-grupo-amp { grid-area: grupo-amp; }
+  .haptic-home #cases .work-grid-featured .work-card-icoracing { grid-area: icoracing; }
+  .haptic-home #cases .work-grid-featured .work-card-salute { grid-area: salute; }
+  .haptic-home #cases .work-grid-featured .work-card-vionex { grid-area: vionex; }
+  .haptic-home #cases .work-grid-featured .work-card-flip { grid-area: flip; }
+
+  .haptic-home #cases .work-grid-featured :is(.work-visual.project-scene, .work-visual-phone) {
+    height: 100%;
+    aspect-ratio: auto;
   }
+
+  .haptic-home #cases .work-grid-featured .work-caption {
+    inset: auto 8px 9px;
+    gap: 6px;
+  }
+
+  .haptic-home #cases .work-grid-featured .work-caption > div { gap: 3px; }
+  .haptic-home #cases .work-grid-featured .work-caption h3 { font-size: clamp(11px, 3.2vw, 15px); line-height: 1.1; }
+  .haptic-home #cases .work-grid-featured .work-caption p { font-size: clamp(10px, 2.7vw, 13px); line-height: 1.14; }
+  .haptic-home #cases .work-grid-featured .work-logo { flex-basis: 28px; width: 28px; height: 28px; padding: 3px; }
+  .haptic-home #cases .work-logo.brand-badge--grupo-amp img { left: 6px; top: 3px; width: 104px; }
+  .haptic-home #cases .project-milestone { top: 7px; right: 7px; font-size: 9px; }
+  .haptic-home #cases .case-phone-preview { inset: 8px 9px 48px; }
+  .haptic-home #cases .case-phone { --phone-corner: clamp(13px, 4.6vw, 28px); --phone-height-from-width: 195cqw; }
 }

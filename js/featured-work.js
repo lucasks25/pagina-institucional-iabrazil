@@ -1,28 +1,24 @@
-const section = document.querySelector('#cases');
-const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+import { mountContinuousTrack } from './continuous-track.js?v=20261207-numeros';
 
-if (section && !reduceMotion.matches && 'IntersectionObserver' in window) {
-  const observer = new IntersectionObserver((entries) => {
-    let delay = 0;
+const reviews = document.querySelector('#reviews');
+const list = reviews?.querySelector('#reviews-list');
+const preview = reviews?.querySelector('#client-review-preview');
 
-    for (const { target, isIntersecting } of entries) {
-      if (!isIntersecting) continue;
-      observer.unobserve(target);
-      target.classList.remove('is-awaiting-reveal');
-      target.style.setProperty('--work-delay', `${delay}ms`);
-      target.classList.add('is-entering');
-      delay += 58;
-    }
-  }, { threshold: 0.08 });
-
-  for (const card of section.querySelectorAll('.work-card')) {
-    if (card.getBoundingClientRect().top >= innerHeight) {
-      card.classList.add('is-awaiting-reveal');
-    }
-    observer.observe(card);
-    card.addEventListener('focus', () => {
-      observer.unobserve(card);
-      card.classList.remove('is-awaiting-reveal', 'is-entering');
-    }, { once: true });
+if (list) {
+  const local = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+  if (!list.children.length && local && preview) {
+    list.append(preview.content.cloneNode(true));
+    const note = reviews.querySelector('.client-reviews-note');
+    if (note) note.hidden = false;
   }
+
+  const cards = [...list.querySelectorAll('.client-review')];
+  reviews.hidden = !cards.length;
+  document.querySelectorAll('[data-reviews-link]').forEach(link => { link.hidden = reviews.hidden; });
+
+  mountContinuousTrack(list, {
+    items: cards,
+    focusRegion: reviews,
+    pauseButton: reviews.querySelector('[data-reviews-autoplay]'),
+  });
 }
