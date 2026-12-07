@@ -863,13 +863,17 @@ body{line-height:1.2;}
  .footer-graphic{height:180px;}
 }
 
+.haptic-home main > #numeros {
+  max-width: none;
+  padding-inline: 0;
+}
+
 .impact-metrics {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: 1.22fr .83fr 1fr 1.12fr 1.18fr;
   margin: 0;
-  padding: clamp(30px, 5vw, 74px) clamp(12px, 2.2vw, 36px);
-  border-radius: 14px;
-  background: #0b0d10;
+  padding: clamp(16px, 2.2vw, 34px) clamp(10px, 4vw, 66px) clamp(18px, 2.2vw, 34px);
+  background: #080808;
   color: #f8f9fc;
 }
 
@@ -878,18 +882,18 @@ body{line-height:1.2;}
   grid-template-rows: auto auto;
   justify-items: center;
   align-content: start;
-  gap: 12px;
-  padding: 7px clamp(8px, 2vw, 32px);
+  gap: clamp(12px, 1.6vw, 26px);
+  padding: 6px clamp(8px, 1.4vw, 25px);
   text-align: center;
   border-inline-start: 1px solid #ffffff24;
 }
 
 .impact-metric:first-child { border-inline-start: 0; }
-.impact-metric dt { grid-row: 2; color: #c2c7ce; font-size: clamp(13px, 1.3vw, 18px); }
+.impact-metric dt { grid-row: 2; color: #bfbfbf; font-size: clamp(13px, 1.16vw, 17px); }
 .impact-metric dd {
   grid-row: 1;
   margin: 0;
-  font: 600 clamp(40px, 5.6vw, 88px)/1 var(--heading);
+  font: 600 clamp(39px, 4.2vw, 76px)/1.05 var(--heading);
   font-variant-numeric: tabular-nums;
   letter-spacing: -.065em;
 }
