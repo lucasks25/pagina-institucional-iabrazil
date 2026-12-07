@@ -870,7 +870,7 @@ body{line-height:1.2;}
 
 .impact-metrics {
   display: grid;
-  grid-template-columns: 1.22fr .83fr 1fr 1.12fr 1.18fr;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   margin: 0;
   padding: clamp(16px, 2.2vw, 34px) clamp(10px, 4vw, 66px) clamp(18px, 2.2vw, 34px);
   background: #080808;
@@ -913,5 +913,4 @@ body{line-height:1.2;}
   .impact-metric { padding: 20px 6px; gap: 7px; }
   .impact-metric:nth-child(odd) { border-inline-start: 0; }
   .impact-metric:nth-child(n+3) { border-block-start: 1px solid #ffffff24; }
-  .impact-metric:last-child:nth-child(odd) { grid-column: 1 / -1; }
 }
