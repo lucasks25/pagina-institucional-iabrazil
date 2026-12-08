@@ -10,7 +10,7 @@
   const t = (pt, en) => (EN ? en : pt);
 
   // Número do WhatsApp com DDI + DDD, só números
-  const WHATSAPP_NUMBER = '5511917092509';
+  const WHATSAPP_NUMBER = '551151044508';
   const DEFAULT_MESSAGE = t('Olá! Conheci a IA BRAZIL pelo site e gostaria de conversar sobre um projeto para minha empresa.', 'Hi! I found IA BRAZIL through the website and would like to talk about a project for my company.');
 
   /* Links de WhatsApp */
