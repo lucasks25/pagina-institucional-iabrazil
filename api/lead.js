@@ -2,6 +2,7 @@
 /* IA BRAZIL — recebe contatos e inscrições da newsletter. Rota: POST /api/lead */
 const { createHash } = require('node:crypto');
 const L = require('./_lib');
+const { sendOpenAILead } = require('../lib/openai-ads');
 
 const FORM = ['nome', 'sobrenome', 'empresa', 'email', 'whatsapp', 'interesse', 'mensagem', 'origem'];
 const REQUIRED = ['nome', 'empresa', 'email', 'whatsapp', 'interesse'];
@@ -80,6 +81,7 @@ module.exports = async (req, res) => {
       ? { email: data.email, origem: data.origem, parcial: true }
       : { ...data, parcial: false };
     await withAttr((x) => L.sb('leads', { method: 'POST', body: { ...row, ...x }, prefer: 'return=minimal' }));
+    if (!onlyEmail) await sendOpenAILead(body.openai_click);
     return L.send(res, 200, { ok: true });
   } catch (err) {
     return saveError(res, err);

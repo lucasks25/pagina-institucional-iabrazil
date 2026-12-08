@@ -6,16 +6,18 @@
   const english = document.documentElement.lang.toLowerCase().startsWith('en');
   const copy = english ? {
     title: 'Cookie preferences',
-    description: 'We save your preference so the site remembers it. If you allow analytics, we measure page visits, time on the site and interactions to improve it.',
+    description: 'Analytics help us improve the site. You can also allow us to measure whether ChatGPT ads led to a submitted contact form.',
     policy: 'Privacy Policy',
     minimum: 'Essential only',
     accept: 'Allow analytics',
+    ads: 'Allow analytics and ad measurement',
   } : {
     title: 'Preferências de cookies',
-    description: 'Salvamos sua preferência para o site lembrar da sua escolha. Se você autorizar as estatísticas, medimos páginas visitadas, tempo de navegação e interações para melhorar o site.',
+    description: 'Usamos estatísticas para melhorar o site. Você também pode permitir que a gente meça se anúncios do ChatGPT geraram envios do formulário de contato.',
     policy: 'Política de Privacidade',
     minimum: 'Aceitar o mínimo',
     accept: 'Aceitar estatísticas',
+    ads: 'Aceitar estatísticas e medição de anúncios',
   };
   let fallbackChoice = null;
 
@@ -24,7 +26,10 @@
     try { return localStorage.getItem(key); } catch { return null; }
   }
 
-  window.IABRPrivacy = { allowsAnalytics: () => readChoice() === 'accepted' };
+  window.IABRPrivacy = {
+    allowsAnalytics: () => ['accepted', 'accepted_ads'].includes(readChoice()),
+    allowsAdsMeasurement: () => readChoice() === 'accepted_ads',
+  };
 
   const banner = document.createElement('section');
   banner.className = 'privacy-consent';
@@ -38,6 +43,7 @@
     <div class="privacy-consent-actions">
       <button class="privacy-consent-minimum" type="button">${copy.minimum}</button>
       <button class="privacy-consent-accept" type="button">${copy.accept}</button>
+      <button class="privacy-consent-minimum privacy-consent-ads" type="button">${copy.ads}</button>
     </div>`;
   banner.querySelector('.privacy-consent-policy').href = new URL('../privacidade.html#cookies', document.currentScript.src).href;
   document.body.append(banner);
@@ -60,7 +66,7 @@
 
   function syncChoice() {
     const choice = readChoice();
-    if (!openedFromFooter) banner.hidden = choice === 'accepted' || choice === 'rejected';
+    if (!openedFromFooter) banner.hidden = ['accepted', 'accepted_ads', 'rejected'].includes(choice);
     window.dispatchEvent(new Event(changeEvent));
   }
 
@@ -78,6 +84,7 @@
 
   banner.querySelector('.privacy-consent-minimum').addEventListener('click', () => choose('rejected'));
   banner.querySelector('.privacy-consent-accept').addEventListener('click', () => choose('accepted'));
+  banner.querySelector('.privacy-consent-ads').addEventListener('click', () => choose('accepted_ads'));
   banner.addEventListener('keydown', event => {
     if (event.key === 'Escape' && openedFromFooter && readChoice()) closePreferences();
   });

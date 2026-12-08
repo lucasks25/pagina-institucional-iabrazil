@@ -7,6 +7,20 @@
   const noop = () => {};
   let stopTracking;
   window.IABRTrack = noop;
+  const openAIReferenceKey = 'iabr-openai-click';
+
+  function syncOpenAIReference(allowed) {
+    try {
+      if (!allowed) {
+        sessionStorage.removeItem(openAIReferenceKey);
+        return;
+      }
+      const reference = new URLSearchParams(location.search).get('oppref');
+      if (reference && reference.length <= 2048 && !/\s/.test(reference)) {
+        sessionStorage.setItem(openAIReferenceKey, reference);
+      }
+    } catch {}
+  }
 
   function clearVisitStorage() {
     try {
@@ -17,16 +31,18 @@
   }
 
   function syncTracking() {
-    if (!window.IABRPrivacy?.allowsAnalytics()) {
+    const privacy = window.IABRPrivacy;
+    let optedOut = navigator.doNotTrack === '1' || window.doNotTrack === '1' || navigator.globalPrivacyControl;
+    try { optedOut ||= Boolean(localStorage.getItem('iabr-no-track')); } catch {}
+    const analyticsAllowed = privacy?.allowsAnalytics() && !optedOut && !/bot|crawl|spider|headless|lighthouse/i.test(navigator.userAgent);
+    syncOpenAIReference(analyticsAllowed && privacy.allowsAdsMeasurement?.());
+    if (!analyticsAllowed) {
       stopTracking?.();
       stopTracking = undefined;
       clearVisitStorage();
       return;
     }
-    if (stopTracking || navigator.doNotTrack === '1' || window.doNotTrack === '1' || navigator.globalPrivacyControl) return;
-    try { if (localStorage.getItem('iabr-no-track')) return; } catch {}
-    if (/bot|crawl|spider|headless|lighthouse/i.test(navigator.userAgent)) return;
-    stopTracking = startTracking();
+    stopTracking ||= startTracking();
   }
 
   function startTracking() {

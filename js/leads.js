@@ -116,7 +116,14 @@
     FORM_FIELDS.forEach((f) => { data[f] = clean(src[f], f) || null; });
     if (REQUIRED.some((f) => !data[f])) throw new Error('Preencha todos os campos obrigatórios.');
     if (!EMAIL.test(data.email)) throw new Error('Informe um e-mail válido.');
-    const res = await request('/api/lead', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...data, ft: firstTouch() }) });
+    const submission = { ...data, ft: firstTouch() };
+    if (window.IABRPrivacy?.allowsAdsMeasurement?.()) {
+      try {
+        const reference = sessionStorage.getItem('iabr-openai-click');
+        if (reference) submission.openai_click = reference;
+      } catch {}
+    }
+    const res = await request('/api/lead', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(submission) });
     if (!res.ok) {
       const err = new Error(res.status === 429 ? 'Muitos envios seguidos. Tente de novo mais tarde.' : 'Não foi possível enviar agora.');
       err.status = res.status;
