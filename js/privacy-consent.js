@@ -3,6 +3,7 @@
 
   const key = 'iabr-analytics-consent-v1';
   const changeEvent = 'iabr:privacy-change';
+  const networkSuffix = '_network';
   const analyticsChoices = ['accepted', 'accepted_ads', 'accepted_ads_v2'];
   const english = document.documentElement.lang.toLowerCase().startsWith('en');
   const copy = english ? {
@@ -12,6 +13,8 @@
     minimum: 'Essential only',
     accept: 'Allow analytics',
     ads: 'Allow analytics and ad measurement',
+    network: 'Allow this site to store my IP address',
+    networkHelp: 'Optional. It identifies the network used to connect and is kept for up to 7 days to check visit measurements.',
   } : {
     title: 'Preferências de cookies',
     description: 'Usamos estatísticas para melhorar o site. Você também pode permitir que a gente meça se anúncios do ChatGPT ou do Google geraram envios do formulário de contato.',
@@ -19,6 +22,8 @@
     minimum: 'Aceitar o mínimo',
     accept: 'Aceitar estatísticas',
     ads: 'Aceitar estatísticas e medição de anúncios',
+    network: 'Permitir que o site guarde meu endereço IP',
+    networkHelp: 'Opcional. Ele indica a rede usada no acesso e fica guardado por até 7 dias para conferir a medição das visitas.',
   };
   let fallbackChoice = null;
 
@@ -27,10 +32,13 @@
     try { return localStorage.getItem(key); } catch { return null; }
   }
 
+  const choiceType = () => readChoice()?.replace(/_network$/, '');
+
   window.IABRPrivacy = {
-    allowsAnalytics: () => analyticsChoices.includes(readChoice()),
-    allowsAdsMeasurement: () => ['accepted_ads', 'accepted_ads_v2'].includes(readChoice()),
-    allowsGoogleAdsMeasurement: () => readChoice() === 'accepted_ads_v2',
+    allowsAnalytics: () => analyticsChoices.includes(choiceType()),
+    allowsAdsMeasurement: () => ['accepted_ads', 'accepted_ads_v2'].includes(choiceType()),
+    allowsGoogleAdsMeasurement: () => choiceType() === 'accepted_ads_v2',
+    allowsNetworkDetails: () => analyticsChoices.includes(choiceType()) && readChoice()?.endsWith(networkSuffix) === true,
   };
 
   const banner = document.createElement('section');
@@ -42,12 +50,20 @@
       <h2 id="privacy-consent-title" tabindex="-1">${copy.title}</h2>
       <p>${copy.description} <a class="privacy-consent-policy">${copy.policy}</a></p>
     </div>
+    <div class="privacy-consent-network">
+      <input id="privacy-consent-network" type="checkbox" aria-describedby="privacy-consent-network-help">
+      <div>
+        <label for="privacy-consent-network">${copy.network}</label>
+        <p id="privacy-consent-network-help">${copy.networkHelp}</p>
+      </div>
+    </div>
     <div class="privacy-consent-actions">
       <button class="privacy-consent-minimum" type="button">${copy.minimum}</button>
       <button class="privacy-consent-accept" type="button">${copy.accept}</button>
       <button class="privacy-consent-minimum privacy-consent-ads" type="button">${copy.ads}</button>
     </div>`;
   banner.querySelector('.privacy-consent-policy').href = new URL('../privacidade.html#cookies', document.currentScript.src).href;
+  const network = banner.querySelector('#privacy-consent-network');
   document.body.append(banner);
 
   let preferencesButton;
@@ -60,6 +76,7 @@
     preferencesButton.textContent = copy.title;
     preferencesButton.addEventListener('click', () => {
       openedFromFooter = true;
+      network.checked = window.IABRPrivacy.allowsNetworkDetails();
       banner.hidden = false;
       banner.querySelector('h2').focus();
     });
@@ -67,8 +84,11 @@
   }
 
   function syncChoice() {
-    const choice = readChoice();
-    if (!openedFromFooter) banner.hidden = choice === 'rejected' || analyticsChoices.includes(choice);
+    if (!openedFromFooter) {
+      const choice = choiceType();
+      banner.hidden = choice === 'rejected' || analyticsChoices.includes(choice);
+      network.checked = window.IABRPrivacy.allowsNetworkDetails();
+    }
     window.dispatchEvent(new Event(changeEvent));
   }
 
@@ -79,7 +99,8 @@
   }
 
   function choose(choice) {
-    try { localStorage.setItem(key, choice); } catch { fallbackChoice = choice; }
+    const next = analyticsChoices.includes(choice) && network.checked ? choice + networkSuffix : choice;
+    try { localStorage.setItem(key, next); } catch { fallbackChoice = next; }
     closePreferences();
     syncChoice();
   }

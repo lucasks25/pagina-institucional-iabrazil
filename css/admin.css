@@ -410,7 +410,7 @@ a.btn[aria-disabled="true"] { pointer-events: none; }
 .vs-cards { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; margin: 0 0 20px; padding: 0; list-style: none; }
 .vs-card { display: flex; flex-direction: column; gap: 4px; padding: 16px 18px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
 .vs-k { color: var(--muted); font-size: 11.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
-.vs-card strong { color: var(--ink); font-size: 30px; font-weight: 500; letter-spacing: -.03em; line-height: 1.1; }
+.vs-card strong { color: var(--ink); font-variant-numeric: tabular-nums; font-size: 30px; font-weight: 500; letter-spacing: -.03em; line-height: 1.1; }
 .vs-card small { color: var(--muted); font-size: 12.5px; line-height: 1.35; }
 .vs-box { padding: 20px; border: 1px solid var(--line); border-radius: 12px; background: #fff; min-width: 0; }
 .vs-box h2 { margin: 0 0 14px; color: var(--ink); font-size: 15px; font-weight: var(--weight-heading); letter-spacing: 0; }
@@ -427,6 +427,7 @@ a.btn[aria-disabled="true"] { pointer-events: none; }
 .vs-tab th { padding: 0 0 8px; color: var(--muted); font-size: 11.5px; font-weight: 700; letter-spacing: .05em; text-align: left; text-transform: uppercase; border-bottom: 1px solid var(--line); }
 .vs-tab td { padding: 9px 0; color: var(--ink); border-bottom: 1px solid #f0f2f6; overflow-wrap: anywhere; }
 .vs-tab tr:last-child td { border-bottom: 0; }
+.vs-table-scroll { overflow-x: auto; }
 .vs-tab .n { padding-left: 14px; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .vs-bars { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
 .vs-bars li { display: grid; grid-template-columns: minmax(70px, 130px) 1fr auto; align-items: center; gap: 12px; font-size: 14px; }
@@ -447,6 +448,22 @@ a.btn[aria-disabled="true"] { pointer-events: none; }
 .vs-chart text { font-weight: 500; }
 #tela-visitas .adm-head { margin-bottom: 24px; }
 #tela-visitas .adm-head > div:first-child { max-width: 640px; }
+#tela-visitas .adm-head .adm-sync { flex-wrap: wrap; gap: 8px; }
+.vs-periodo, .vs-geonota { margin: 0 0 12px; color: var(--muted); font-size: 13px; }
+.vs-cards-primary .vs-card:last-child { border-color: var(--navy); background: var(--navy); }
+.vs-cards-primary .vs-card:last-child strong { color: var(--white); }
+.vs-cards-primary .vs-card:last-child :is(span, small) { color: var(--on-dark-muted); }
+.vs-activity-corpo { max-height: 320px; margin-top: 16px; overflow: auto; }
+.vs-activity-tab :is(th, td) { padding: 9px 16px 9px 0; text-align: left; }
+.vs-activity-tab th { position: sticky; top: 0; background: var(--white); }
+.vs-activity-tab td:nth-child(2) { font: 500 13px ui-monospace, monospace; }
+@media (max-width: 540px) {
+  .vs-activity-tab thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .vs-activity-tab, .vs-activity-tab tbody, .vs-activity-tab tr { display: block; }
+  .vs-activity-tab tr { padding: 8px 0; border-top: 1px solid var(--line); }
+  .vs-activity-tab td { display: grid; grid-template-columns: minmax(80px, 42%) minmax(0, 1fr); gap: 6px; padding: 3px 4px 3px 0; border: 0; }
+  .vs-activity-tab td::before { color: var(--muted); font: 500 12px/1.5 var(--font); content: attr(data-label); }
+}
 @media (max-width: 760px) { #tela-visitas .adm-head { flex-direction: column; align-items: flex-start; gap: 14px; } }
 
 /* Funil, horários e seções novas da aba Visitas */
@@ -454,7 +471,7 @@ a.btn[aria-disabled="true"] { pointer-events: none; }
 .vs-secao { margin: 8px 0 14px; color: var(--ink); font-size: 18px; font-weight: 600; letter-spacing: -.01em; }
 .vs-grid-top { padding-bottom: 20px; }
 .vs-funil { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }
-.vs-funil li { display: grid; grid-template-columns: minmax(180px, 320px) 1fr minmax(170px, auto); align-items: center; gap: 14px; font-size: 14px; }
+.vs-funil li { display: grid; grid-template-columns: minmax(180px, 320px) 1fr minmax(65px, auto); align-items: center; gap: 14px; font-size: 14px; }
 .vs-funil .vs-trilho { height: 12px; }
 .vs-cols { display: grid; grid-template-columns: repeat(24, 1fr); grid-auto-rows: 130px; align-items: end; gap: 3px; height: 130px; }
 .vs-col { display: flex; align-items: flex-end; height: 100%; }

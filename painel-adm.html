@@ -14,10 +14,10 @@
   <link rel="icon" href="assets/favicon-orbital-v4-48.png" type="image/png" sizes="48x48">
   <link rel="icon" href="assets/favicon-orbital-v4.svg" type="image/svg+xml" sizes="any">
   <link rel="apple-touch-icon" href="assets/favicon-orbital-v3-180.png" sizes="180x180">
-  <link rel="stylesheet" href="/css/admin.css?v=20261111-contatos">
-  <script src="/js/leads.js?v=20261111-newsletter" defer></script>
+  <link rel="stylesheet" href="/css/admin.css?v=20261209-metricas">
+  <script src="/js/leads.js?v=20261209-metricas" defer></script>
   <script src="/js/admin.js?v=20261111-contatos" defer></script>
-  <script src="/js/admin-stats.js?v=20261111-v1" defer></script>
+  <script src="/js/admin-stats.js?v=20261209-metricas" defer></script>
 </head>
 <body class="adm">
   <header class="adm-bar">
@@ -134,23 +134,30 @@
       </div>
     </section>
 
-    <!-- Visitas: de onde vêm as pessoas e os contatos (js/admin-stats.js) -->
+    <!-- Visitas e contatos (js/admin-stats.js) -->
     <section class="adm-dash" id="tela-visitas" aria-labelledby="visitas-titulo" hidden>
       <div class="adm-wrap">
         <div class="adm-head">
           <div>
             <h1 id="visitas-titulo" tabindex="-1">Visitas e origem dos contatos</h1>
-            <p>Estatísticas próprias do site, sem cookies. As suas visitas, feitas neste navegador depois de entrar no painel, não são contadas.</p>
+            <p>Acompanhe a navegação de quem autorizou estatísticas e os contatos recebidos pelos formulários.</p>
           </div>
           <div class="adm-sync">
             <div class="adm-periodo" role="group" aria-label="Período">
-              <button class="btn btn-line btn-sm" type="button" data-dias="7">7 dias</button>
+              <button class="btn btn-line btn-sm" type="button" data-dias="7" aria-pressed="false">7 dias</button>
               <button class="btn btn-line btn-sm" type="button" data-dias="30" aria-pressed="true">30 dias</button>
-              <button class="btn btn-line btn-sm" type="button" data-dias="90">90 dias</button>
+              <button class="btn btn-line btn-sm" type="button" data-dias="90" aria-pressed="false">90 dias</button>
             </div>
+            <button class="btn btn-line btn-sm" type="button" id="visitas-atualizar">Atualizar</button>
+            <button class="btn btn-line btn-sm" type="button" id="visitas-mostrar-atividade" aria-expanded="false" aria-controls="visitas-atividade">Mostrar IPs recentes</button>
           </div>
         </div>
         <p class="adm-aviso" id="visitas-aviso" role="status" hidden></p>
+        <section class="vs-box vs-wide" id="visitas-atividade" aria-labelledby="visitas-atividade-titulo" hidden>
+          <h2 id="visitas-atividade-titulo">IPs recentes</h2>
+          <p class="vs-leg">Até 50 acessos autorizados dos últimos 7 dias. A localização é estimada pelo IP.</p>
+          <div id="visitas-atividade-corpo" class="vs-activity-corpo" tabindex="0" role="region" aria-label="Registros de IPs recentes"></div>
+        </section>
         <div id="visitas-corpo"></div>
       </div>
     </section>

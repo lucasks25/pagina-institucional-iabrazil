@@ -8,10 +8,12 @@
 
   const abas = $('abas'), painel = $('tela-painel'), vis = $('tela-visitas'), login = $('tela-login'), usuario = $('usuario');
   const corpo = $('visitas-corpo'), aviso = $('visitas-aviso');
+  const atividade = $('visitas-atividade'), atividadeCorpo = $('visitas-atividade-corpo');
+  const mostrarAtividade = $('visitas-mostrar-atividade');
   const newsletter = $('tela-newsletter'), newsletterAtualizar = $('newsletter-atualizar');
   const newsletterTotal = $('newsletter-total'), newsletterEstado = $('newsletter-estado');
   const newsletterTabela = $('newsletter-tabela'), newsletterLinhas = $('newsletter-linhas');
-  let dias = 30, busy = false, newsletterRequest;
+  let dias = 30, statsRequest, activityRequest, newsletterRequest;
 
   const el = (tag, attrs, ...kids) => {
     const n = document.createElement(tag);
@@ -36,8 +38,14 @@
       if (b.dataset.aba === aba) b.setAttribute('aria-current', 'true');
       else b.removeAttribute('aria-current');
     });
-    if (!logged) clearNewsletter();
-    else if (aba === 'visitas') load();
+    if (vis.hidden) {
+      statsRequest = undefined;
+      hideActivity();
+    }
+    if (!logged) {
+      corpo.replaceChildren();
+      clearNewsletter();
+    } else if (aba === 'visitas') load();
     else if (aba === 'newsletter') loadNewsletter();
   }
   abas.addEventListener('click', (e) => {
@@ -50,6 +58,7 @@
   });
   [usuario, login].forEach((node) => sessionObserver.observe(node, { attributes: true, attributeFilter: ['hidden'] }));
   $('sair').addEventListener('click', () => show('contatos'));
+  window.addEventListener('pagehide', hideActivity);
 
   // Se a página foi recarregada já logado, o painel abre antes deste arquivo carregar: monta as abas agora
   show('contatos');
@@ -59,6 +68,60 @@
     document.querySelectorAll('[data-dias]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
     load();
   }));
+
+  $('visitas-atualizar').addEventListener('click', () => {
+    load();
+    if (!atividade.hidden) loadActivity();
+  });
+  mostrarAtividade.addEventListener('click', () => {
+    if (!loggedIn() || vis.hidden) return;
+    if (!atividade.hidden) {
+      hideActivity();
+      return;
+    }
+    atividade.hidden = false;
+    mostrarAtividade.setAttribute('aria-expanded', 'true');
+    mostrarAtividade.textContent = 'Ocultar IPs recentes';
+    loadActivity();
+  });
+
+  /* ---------- IPs recentes ---------- */
+  function hideActivity() {
+    activityRequest = undefined;
+    atividade.hidden = true;
+    atividadeCorpo.replaceChildren();
+    mostrarAtividade.setAttribute('aria-expanded', 'false');
+    mostrarAtividade.textContent = 'Mostrar IPs recentes';
+  }
+
+  async function loadActivity() {
+    const request = activityRequest = {};
+    const status = (text) => atividadeCorpo.replaceChildren(el('p', { class: 'vs-vazio', role: 'status', text }));
+    status('Carregando IPs…');
+    try {
+      const data = await L.activity();
+      if (request !== activityRequest || !loggedIn()) return;
+      if (!data.ready || !data.rows.length) {
+        status(data.ready ? 'Nenhum IP registrado no período.' : 'O registro de IPs ainda está indisponível.');
+        return;
+      }
+      const cols = [
+        { t: 'Horário de Brasília', v: ({ at }) => subscriptionDate.format(new Date(at)) },
+        { t: 'IP público', v: ({ ip }) => ip },
+        { t: 'Localização estimada', v: ({ cidade, regiao, pais }) => [cidade, regiao, regiao?.endsWith(`(${pais})`) ? '' : pais].filter(Boolean).join(', ') || 'Desconhecida' },
+        { t: 'Página registrada', v: ({ path }) => path || '—' },
+      ];
+      const table = el('table', { class: 'vs-tab vs-activity-tab', role: 'table', 'aria-labelledby': 'visitas-atividade-titulo' },
+        el('thead', null, el('tr', null, cols.map(({ t }) => el('th', { scope: 'col', text: t })))),
+        el('tbody', null, data.rows.map((row) => el('tr', null,
+          cols.map(({ t, v }) => el('td', { 'data-label': t, text: v(row) }))))));
+      atividadeCorpo.replaceChildren(table);
+    } catch (err) {
+      if (request !== activityRequest) return;
+      if (err instanceof L.AuthError) { hideActivity(); location.reload(); return; }
+      if (loggedIn()) status('Não foi possível carregar os IPs recentes.');
+    }
+  }
 
   /* ---------- Newsletter ---------- */
   const subscriptionDate = new Intl.DateTimeFormat('pt-BR', {
@@ -118,13 +181,14 @@
   /* ---------- Peças visuais ---------- */
   const card = (rotulo, valor, nota) => el('li', { class: 'vs-card' }, el('span', { class: 'vs-k', text: rotulo }), el('strong', { text: valor }), nota ? el('small', { text: nota }) : null);
 
-  function tabela(titulo, linhas, cols) {
+  function tabela(titulo, linhas, cols, nota = '') {
     const box = el('section', { class: 'vs-box' }, el('h2', { text: titulo }));
     if (!linhas.length) { box.append(el('p', { class: 'vs-vazio', text: 'Ainda sem dados neste período.' })); return box; }
     const t = el('table', { class: 'vs-tab' });
-    t.append(el('thead', null, el('tr', null, cols.map((c, i) => el('th', { class: i ? 'n' : '', text: c.t })))));
+    t.append(el('thead', null, el('tr', null, cols.map((c, i) => el('th', { scope: 'col', class: i ? 'n' : '', text: c.t })))));
     t.append(el('tbody', null, linhas.map((l) => el('tr', null, cols.map((c, i) => el('td', { class: i ? 'n' : '', text: c.v(l) }))))));
-    box.append(t);
+    box.append(el('div', { class: 'vs-table-scroll' }, t));
+    if (nota) box.append(el('p', { class: 'vs-leg', text: nota }));
     return box;
   }
 
@@ -134,21 +198,20 @@
     const max = Math.max(...linhas.map((l) => l.total), 1);
     box.append(el('ul', { class: 'vs-bars' }, linhas.map((l) => el('li', null,
       el('span', { class: 'vs-n', text: l.nome }),
-      el('span', { class: 'vs-trilho' }, el('i', { style: `width:${Math.max(3, Math.round((l.total / max) * 100))}%` })),
+      el('span', { class: 'vs-trilho', 'aria-hidden': 'true' }, el('i', { style: `width:${Math.round((l.total / max) * 100)}%` })),
       el('span', { class: 'vs-v', text: `${num(l.total)} · ${pct(l.total, total)}` })))));
     return box;
   }
 
   const fmtTempo = (sec) => (sec >= 60 ? `${Math.floor(sec / 60)}min ${String(sec % 60).padStart(2, '0')}s` : `${sec}s`);
 
-  // Funil: cada etapa mostra quantas pessoas chegaram e que parte da etapa anterior seguiu
-  function funil(linhas, titulo = 'Funil: da visita ao contato', nota = '') {
+  function funil(linhas, titulo, nota) {
     const box = el('section', { class: 'vs-box vs-wide' }, el('h2', { text: titulo }));
     const max = Math.max(linhas[0].total, 1);
-    box.append(el('ul', { class: 'vs-funil' }, linhas.map((l, i) => el('li', null,
+    box.append(el('ul', { class: 'vs-funil' }, linhas.map((l) => el('li', null,
       el('span', { class: 'vs-n', text: l.etapa }),
-      el('span', { class: 'vs-trilho' }, el('i', { style: `width:${Math.max(2, Math.round((l.total / max) * 100))}%` })),
-      el('span', { class: 'vs-v', text: `${num(l.total)} · ${pct(l.total, max)}${i ? ` (${pct(l.total, linhas[i - 1].total)} da etapa anterior)` : ''}` })))));
+      el('span', { class: 'vs-trilho', 'aria-hidden': 'true' }, el('i', { style: `width:${Math.round((l.total / max) * 100)}%` })),
+      el('span', { class: 'vs-v', text: `${num(l.total)} · ${pct(l.total, linhas[0].total)}` })))));
     if (nota) box.append(el('p', { class: 'vs-leg', text: nota }));
     return box;
   }
@@ -204,24 +267,49 @@
       return;
     }
     const t = d.totais;
-    if (d.truncated) { aviso.hidden = false; aviso.textContent = 'Muitas visitas neste período: o resumo usa as 40 mil mais recentes.'; }
-    corpo.append(el('ul', { class: 'vs-cards' },
-      card('Visitas', num(t.visitas), 'pessoas que chegaram ao site'),
-      card('Páginas vistas', num(t.paginasVistas), 'todas as páginas abertas'),
-      card('Visitantes por dia', num(t.visitantes), 'únicos em cada dia, somados'),
-      card('Leads recebidos', num(t.contatos), t.interesses ? `formulário completo · e ${num(t.interesses)} só com e-mail` : 'formulário completo'),
-      card('Conversão', pct(t.contatos, t.visitas), 'leads ÷ visitas'),
-      card('Cliques no WhatsApp', num(t.cliquesWhatsapp), t.cliquesEmail ? `e ${num(t.cliquesEmail)} no e-mail` : '')));
-    if (d.metricas) {
-      const m = d.metricas;
-      corpo.append(el('ul', { class: 'vs-cards vs-cards-4' },
-        card('Tempo médio no site', fmtTempo(m.tempoMedio), 'por visita (aba aberta e visível)'),
-        card('Páginas por visita', String(m.paginasPorVisita).replace('.', ','), `em ${num(m.visitasMedidas)} visitas medidas`),
-        card('Rejeição', `${String(m.rejeicao).replace('.', ',')}%`, 'abriu uma página e saiu logo'),
-        card('Rolagem média', `${m.rolagemMedia}%`, 'até onde as pessoas descem a página')));
+    const m = d.metricas;
+    const reportDate = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeZone: d.periodo?.fuso || 'America/Sao_Paulo' });
+    if (d.periodo) {
+      const inicio = reportDate.format(new Date(d.periodo.inicio));
+      const fim = reportDate.format(new Date(d.periodo.fim));
+      corpo.append(el('p', { class: 'vs-periodo', text: `${inicio} a ${fim} · horário de Brasília` }));
     }
-    corpo.append(el('section', { class: 'vs-box vs-wide' }, el('h2', { text: 'Páginas vistas por dia' }), grafico(d.diario), el('p', { class: 'vs-leg', text: 'Barra azul-escura com ponto: dia em que chegou algum contato.' })));
-    if (d.funil) corpo.append(funil(d.funil));
+    const alerts = [];
+    if (d.truncamentos?.eventos) alerts.push('O período excedeu o limite de 40 mil eventos. Selecione um intervalo menor para obter o total.');
+    if (d.truncamentos?.contatos) alerts.push('O período excedeu o limite de 50 mil contatos. Selecione um intervalo menor para obter o total.');
+    if (d.truncated && !alerts.length) alerts.push('O período excedeu o limite do relatório. Selecione um intervalo menor.');
+    if (!d.extra) alerts.push('O histórico disponível tem menos detalhes de navegação.');
+    if (alerts.length) { aviso.hidden = false; aviso.textContent = alerts.join(' '); }
+
+    const scope = num(m?.visitasMedidas);
+    const sessionRate = (metricName) => m?.[metricName] == null ? '—' : pct(m[metricName], m.visitasMedidas);
+    const clickNote = (metricName) => m?.[metricName] == null ? '' : `${sessionRate(metricName)} das visitas medidas clicaram`;
+    corpo.append(el('ul', { class: 'vs-cards vs-cards-4 vs-cards-primary', 'aria-label': 'Resumo do período' },
+      card('Visitas', num(t.visitas), 'sessões com visualização registrada'),
+      card('Páginas vistas', num(t.paginasVistas), 'visualizações registradas'),
+      card('Contatos recebidos', num(t.contatos), t.interesses ? `formulários completos · ${num(t.interesses)} só com e-mail` : 'formulários completos salvos'),
+      card('Conversão em formulário', sessionRate('sessoesConvertidas'), m?.sessoesConvertidas == null ? 'aguardando dados de visitas' : `${num(m.sessoesConvertidas)} de ${scope} visitas medidas`)));
+
+    corpo.append(el('h2', { class: 'vs-secao', text: 'Interações' }),
+      el('ul', { class: 'vs-cards vs-cards-4', 'aria-label': 'Interações registradas' },
+        card('Cliques no WhatsApp', num(t.cliquesWhatsapp), clickNote('sessoesWhatsapp')),
+        card('Cliques no e-mail', num(t.cliquesEmail), clickNote('sessoesEmail')),
+        card('Cliques em botões e links', t.cliquesCta == null ? '—' : num(t.cliquesCta), clickNote('sessoesCta')),
+        card('Visitantes por dia', num(t.visitantes), 'estimativas diárias somadas')));
+
+    if (m) {
+      corpo.append(el('h2', { class: 'vs-secao', text: 'Engajamento' }),
+        el('ul', { class: 'vs-cards vs-cards-4', 'aria-label': 'Engajamento registrado' },
+          card('Tempo médio no site', m.tempoMedio == null ? '—' : fmtTempo(m.tempoMedio), `${num(m.sessoesComTempo)} visitas com tempo medido`),
+          card('Páginas por visita', nf.format(m.paginasPorVisita), `${scope} visitas medidas`),
+          card('Rejeição', m.rejeicao == null ? '—' : `${nf.format(m.rejeicao)}%`, 'uma página, menos de 10 segundos e sem interação'),
+          card('Rolagem média', m.rolagemMedia == null ? '—' : `${nf.format(m.rolagemMedia)}%`, `${num(m.paginasComRolagem)} páginas com rolagem medida`)));
+    }
+    corpo.append(el('section', { class: 'vs-box vs-wide' }, el('h2', { text: 'Páginas vistas por dia' }), grafico(d.diario), el('p', { class: 'vs-leg', text: 'Os pontos indicam os dias que tiveram contatos recebidos.' })));
+    if (d.funil) {
+      const erros = t.errosFormulario ? ` Ocorrências de erro no formulário: ${num(t.errosFormulario)}.` : '';
+      corpo.append(funil(d.funil, 'Da visita ao contato', `Os percentuais usam o total de visitas medidas no período.${erros}`));
+    }
     const e = d.etapas;
     if (e && e.recebidos) {
       const brl = (v) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -230,28 +318,41 @@
         { etapa: 'Oportunidades qualificadas', total: e.qualificados },
         { etapa: 'Propostas enviadas', total: e.propostas },
         { etapa: 'Vendas (contratos fechados)', total: e.vendas },
-      ], 'Funil comercial: do lead à venda',
-      `Só com e-mail no topo (interesse inicial, não conta como lead): ${num(e.interesse)}. Perdidos: ${num(e.perdidos)}.`
+      ], 'Etapas comerciais',
+      `Percentuais sobre os contatos completos do período. Interesses iniciais por e-mail: ${num(e.interesse)}. Contatos perdidos: ${num(e.perdidos)}.`
         + (e.valorPropostas ? ` Em propostas: ${brl(e.valorPropostas)}.` : '') + (e.valorVendas ? ` Vendido: ${brl(e.valorVendas)}.` : '')));
     }
     if (d.extra) corpo.append(el('div', { class: 'vs-grid vs-grid-top' },
       colunas('Horário de pico (horário de Brasília)', d.horas, (i) => `${i}h`),
       barras('Dia da semana', d.semana, t.paginasVistas)));
-    else if (d.ready) { aviso.hidden = false; aviso.textContent = 'Para ver navegador, estado, tempo no site, funil e cliques, rode de novo o arquivo scripts/supabase-leads.sql no Supabase.'; }
-    corpo.append(el('div', { class: 'vs-grid' },
-      tabela('De onde vêm as visitas e os contatos', d.canais, [{ t: 'Origem', v: (l) => l.nome }, { t: 'Visitas', v: (l) => num(l.total) }, { t: 'Contatos', v: (l) => num(l.contatos) }, { t: 'Conversão', v: (l) => (l.total ? pct(l.contatos, l.total) : '–') }]),
+    corpo.append(el('div', { class: 'vs-grid vs-grid-top' },
+      tabela('Principais origens das visitas e dos contatos', d.canais, [
+        { t: 'Origem', v: (l) => l.nome },
+        { t: 'Visitas', v: (l) => num(l.total) },
+        { t: 'Contatos', v: (l) => num(l.contatos) },
+        { t: 'Conversão', v: (l) => pct(l.sessoesConvertidas, l.visitasMedidas) },
+      ], 'A conversão usa as visitas medidas de cada origem. A coluna de contatos inclui os formulários salvos no período.'),
       tabela('Páginas mais acessadas', d.paginas, [{ t: 'Página', v: (l) => l.nome }, { t: 'Vistas', v: (l) => num(l.total) }]),
       tabela('Sites de origem', d.origens, [{ t: 'Site', v: (l) => l.nome }, { t: 'Visitas', v: (l) => num(l.total) }]),
       tabela('Campanhas (UTM)', d.campanhas, [{ t: 'Campanha', v: (l) => l.nome }, { t: 'Visitas', v: (l) => num(l.total) }]),
-      barras('Países', d.paises, t.paginasVistas), barras('Aparelhos', d.dispositivos, t.paginasVistas),
-      tabela('Cidades', d.cidades, [{ t: 'Cidade', v: (l) => l.nome }, { t: 'Vistas', v: (l) => num(l.total) }]),
-      d.extra ? barras('Estados', d.regioes, t.paginasVistas) : null,
+      barras('Aparelhos', d.dispositivos, t.paginasVistas),
       d.extra ? barras('Navegadores', d.navegadores, t.paginasVistas) : null,
       d.extra ? barras('Sistemas', d.sistemas, t.paginasVistas) : null,
-      d.extra ? tabela('Botões mais clicados', d.cliques, [{ t: 'Botão', v: (l) => l.nome }, { t: 'Cliques', v: (l) => num(l.total) }]) : null,
-      d.extra && d.abandonos && d.abandonos.length ? tabela('Onde abandonam o formulário', d.abandonos, [{ t: 'Página : último campo', v: (l) => l.nome }, { t: 'Abandonos', v: (l) => num(l.total) }]) : null,
-      ...(d.alcance || []).map((a) => tabela(`Até onde chegam: ${a.pagina} (${num(a.visitas)} visitas)`, a.secoes, [{ t: 'Seção', v: (l) => l.nome }, { t: 'Visitas', v: (l) => num(l.total) }, { t: '% das visitas', v: (l) => `${l.pct}%` }])),
-      d.extra && d.casos && d.casos.length ? tabela('Cases mais vistos', d.casos, [{ t: 'Case', v: (l) => l.nome }, { t: 'Visitas que viram', v: (l) => num(l.total) }]) : null));
+      d.extra ? tabela('Botões e links mais clicados', d.cliques, [{ t: 'Botão', v: (l) => l.nome }, { t: 'Cliques', v: (l) => num(l.total) }]) : null,
+      d.extra && d.abandonos?.length ? tabela('Onde abandonam o formulário', d.abandonos, [{ t: 'Página e último campo', v: (l) => l.nome }, { t: 'Abandonos', v: (l) => num(l.total) }]) : null,
+      ...(d.alcance || []).map((a) => tabela(`Alcance das seções • ${a.pagina}`, a.secoes, [{ t: 'Seção', v: (l) => l.nome }, { t: 'Visitas', v: (l) => num(l.total) }, { t: '% na página', v: (l) => `${l.pct}%` }], `${num(a.visitas)} visitas abriram esta página.`)),
+      d.extra && d.casos?.length ? tabela('Cases mais vistos', d.casos, [{ t: 'Case', v: (l) => l.nome }, { t: 'Visitas que viram', v: (l) => num(l.total) }]) : null));
+
+    if (d.geo) {
+      const g = d.geo;
+      const coverage = g.visitasMedidas
+        ? `Localização estimada pelo IP. País disponível para ${pct(g.comPais, g.visitasMedidas)} das visitas medidas, estado ou região para ${pct(g.comRegiao, g.visitasMedidas)} e cidade para ${pct(g.comCidade, g.visitasMedidas)}.`
+        : 'Localização estimada pelo IP, ainda sem cobertura para este período.';
+      corpo.append(el('h2', { class: 'vs-secao', text: 'Localização' }), el('p', { class: 'vs-geonota', text: coverage }),
+        el('div', { class: 'vs-grid vs-grid-top' }, barras('Países', d.paises, g.visitasMedidas),
+          barras('Estados e regiões', d.regioes, g.visitasMedidas),
+          tabela('Cidades', d.cidades, [{ t: 'Cidade', v: (l) => l.nome }, { t: 'Visitas', v: (l) => num(l.total) }])));
+    }
     const pf = d.perfil || {};
     const soma = (arr) => (arr || []).reduce((a, b) => a + b.total, 0);
     if (soma(pf.tamanho) + soma(pf.faturamento) + soma(pf.jaIa) + soma(pf.cargo) > 0) {
@@ -263,14 +364,17 @@
   }
 
   async function load() {
-    if (busy) return;
-    busy = true;
+    if (!loggedIn() || vis.hidden) return;
+    const request = statsRequest = {};
+    corpo.replaceChildren();
     aviso.hidden = false; aviso.textContent = 'Carregando…';
     try {
-      render(await L.stats(dias));
+      const result = await L.stats(dias);
+      if (request === statsRequest && loggedIn()) render(result);
     } catch (err) {
-      if (err instanceof L.AuthError) { aviso.hidden = true; location.reload(); return; }
+      if (request !== statsRequest) return;
+      if (err instanceof L.AuthError) { aviso.hidden = true; hideActivity(); location.reload(); return; }
       aviso.hidden = false; aviso.textContent = err.message || 'Não foi possível carregar agora.';
-    } finally { busy = false; }
+    }
   }
 })();

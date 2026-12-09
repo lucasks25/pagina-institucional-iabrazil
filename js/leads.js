@@ -223,9 +223,11 @@
     return admin('stats', { extra: `days=${Math.min(Math.max(parseInt(days, 10) || 30, 1), 365)}` });
   }
 
+  const activity = () => admin('activity');
+
   async function remove(id) {
     await admin('remove', { method: 'DELETE', id: checkId(id) });
   }
 
-  window.Leads = Object.freeze({ mode, save, saveEmail, subscribe, login, logout, hasSession, user, list, newsletter, update, remove, stats, AuthError, STATUS: STATUS.slice(), LIMITS: { ...LIMITS } });
+  window.Leads = Object.freeze({ mode, save, saveEmail, subscribe, login, logout, hasSession, user, list, newsletter, update, remove, stats, activity, AuthError, STATUS: STATUS.slice(), LIMITS: { ...LIMITS } });
 })();

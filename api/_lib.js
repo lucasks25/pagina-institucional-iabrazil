@@ -3,6 +3,7 @@
    Variáveis de ambiente (cadastradas na Vercel, nunca no código):
      SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, SESSION_SECRET, ADMIN_EMAIL, ADMIN_PASSWORD_HASH */
 const crypto = require('crypto');
+const { isIP } = require('net');
 
 const LIMITS = { nome: 80, sobrenome: 80, empresa: 120, email: 254, whatsapp: 30, interesse: 120, mensagem: 2000, origem: 300, notas: 5000,
   cargo: 80, tamanho_empresa: 80, faturamento: 80, ja_ia: 80, clique_id: 200 };
@@ -71,13 +72,19 @@ function originOk(req) {
 
 const ip = (req) => String(req.headers['x-real-ip'] || String(req.headers['x-forwarded-for'] || '').split(',')[0] || req.socket?.remoteAddress || '').trim();
 
+// O proxy da Vercel define este cabeçalho. Não use valores do corpo ou cabeçalhos alternativos para registrar IP.
+function networkIp(req) {
+  const address = String(req.headers['x-vercel-forwarded-for'] || '').split(',')[0].trim();
+  return isIP(address) ? address : null;
+}
+
 function secret() {
   const s = process.env.SESSION_SECRET || '';
   if (s.length < 32) throw new Error('config');
   return s;
 }
 
-// Apelido irreversível do visitante (o IP em si nunca é guardado)
+// Identificador pseudônimo para limitar tentativas de login e envio.
 const visitor = (req) => crypto.createHmac('sha256', secret()).update('v1|' + ip(req)).digest('hex').slice(0, 32);
 
 /* Banco (Supabase REST, só pelo servidor e com a chave secreta) */
@@ -236,18 +243,20 @@ function classify(refUrl, utm, ownHost) {
   return { canal: 'Outros sites', detalhe: host, referencia: refPath };
 }
 
-// Código de visitante que muda todo dia e não tem como ser desfeito (não é cookie, não guarda IP)
+// Estimativa diária baseada em IP e navegador, com virada à meia-noite de Brasília.
 const dailyVisitor = (req) => crypto.createHmac('sha256', secret())
-  .update(`d1|${new Date().toISOString().slice(0, 10)}|${ip(req)}|${String(req.headers['user-agent'] || '')}`).digest('hex').slice(0, 16);
+  .update(`d1|${new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10)}|${networkIp(req) || ip(req)}|${String(req.headers['user-agent'] || '')}`).digest('hex').slice(0, 16);
 
 const geo = (req) => {
   const dec = (v) => { try { return decodeURIComponent(String(v || '')); } catch { return ''; } };
-  const pais = cut(req.headers['x-vercel-ip-country'], 2).toUpperCase() || null;
-  const reg = cut(req.headers['x-vercel-ip-country-region'], 8).toUpperCase();
+  const country = String(req.headers['x-vercel-ip-country'] || '').trim().toUpperCase();
+  const pais = /^[A-Z]{2}$/.test(country) && !['XX', 'ZZ'].includes(country) ? country : null;
+  const region = String(req.headers['x-vercel-ip-country-region'] || '').trim().toUpperCase();
+  const reg = /^[A-Z0-9][A-Z0-9-]{0,7}$/.test(region) ? region : '';
   const regiao = reg ? (pais === 'BR' && BR_UF[reg] ? BR_UF[reg] : `${reg}${pais && pais !== 'BR' ? ' (' + pais + ')' : ''}`) : null;
-  return { pais, cidade: cut(dec(req.headers['x-vercel-ip-city']), 80) || null, regiao };
+  return { pais, cidade: cut(dec(req.headers['x-vercel-ip-city']).normalize('NFC'), 80) || null, regiao };
 };
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-module.exports = { QUALIFICACAO, isBot, uaInfo, deviceOf, hostOnly, classify, dailyVisitor, geo, cut, LIMITS, STATUS, UUID, EMAIL, NEWSLETTER_ORIGIN, clean, send, readBody, originOk, visitor, sb, tooMany, hit, session, setSession, clearSession, checkPassword, equalText, wait };
+module.exports = { QUALIFICACAO, isBot, uaInfo, deviceOf, hostOnly, classify, dailyVisitor, networkIp, geo, cut, LIMITS, STATUS, UUID, EMAIL, NEWSLETTER_ORIGIN, clean, send, readBody, originOk, visitor, sb, tooMany, hit, session, setSession, clearSession, checkPassword, equalText, wait };

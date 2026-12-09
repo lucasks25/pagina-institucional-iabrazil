@@ -1,7 +1,5 @@
-/* IA BRAZIL — estatísticas de visitas, próprias e sem cookies.
-   Guarda só: página, de onde a pessoa veio, país/estado/cidade (pelo servidor), aparelho, navegador, tempo na página,
-   até onde rolou, cliques em botões e as etapas do contato. Não guarda IP, não usa cookies, não identifica a pessoa
-   e respeita "Não rastrear" do navegador. O código de visita (sid) só existe enquanto a aba está aberta. */
+/* IA BRAZIL — estatísticas próprias com consentimento. O código da visita dura enquanto
+   a aba estiver aberta. A coleta de IP requer uma permissão extra nas preferências. */
 (() => {
   'use strict';
   const noop = () => {};
@@ -60,7 +58,7 @@
   function clearVisitStorage() {
     try {
       const keys = Array.from({ length: sessionStorage.length }, (_, i) => sessionStorage.key(i));
-      keys.filter(key => /^iabr-(?:ft$|sid$|form_inicio|envio|campo|secao|case_view|clique)/.test(key))
+      keys.filter(key => /^iabr-(?:ft$|sid$|network-view$|form_inicio|envio|campo|secao|case_view|clique)/.test(key))
         .forEach(key => sessionStorage.removeItem(key));
     } catch {}
   }
@@ -87,6 +85,7 @@
     const { signal } = lifetime;
     const observers = [];
     const allowed = () => !signal.aborted && window.IABRPrivacy.allowsAnalytics();
+    const networkAllowed = () => window.IABRPrivacy.allowsNetworkDetails?.() === true;
     const KEY = 'iabr-ft'; // primeira página da visita (fica só nesta aba, some ao fechar)
     const localPreview = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
     const q = new URLSearchParams(location.search);
@@ -142,15 +141,32 @@
     let sid = '';
     try { sid = sessionStorage.getItem('iabr-sid') || ''; if (!sid) { sid = rand(); sessionStorage.setItem('iabr-sid', sid); } } catch { sid = rand(); }
 
-    const send = (body, leaving) => {
-      if (!allowed() || localPreview) return; // O preview estático não possui as funções /api.
-      const data = JSON.stringify({ sid, path: location.pathname, ...body });
+    function eventId() {
       try {
-        // Ao sair da página o navegador cancela pedidos comuns; sendBeacon foi feito para isso
+        return crypto.randomUUID?.() || Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
+      } catch { return undefined; }
+    }
+
+    function send(body, leaving = false) {
+      if (!allowed() || localPreview) return; // O preview estático não possui as funções /api.
+      const id = eventId();
+      const data = JSON.stringify({ sid, eid: id, path: location.pathname, ...body });
+      try {
         if (leaving && navigator.sendBeacon && navigator.sendBeacon('/api/track', new Blob([data], { type: 'application/json' }))) return;
-        fetch('/api/track', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: data, signal }).catch(() => {});
       } catch {}
-    };
+
+      const post = async (canRetry) => {
+        if (!allowed() || (body.network && !networkAllowed())) return;
+        try {
+          const response = await fetch('/api/track', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: data, signal });
+          if (response.ok && (await response.json()).ok) return;
+          if (!response.ok && response.status < 500 && response.status !== 408) return;
+        } catch {}
+        // A mesma chave permite repetir uma requisição mesmo se a resposta anterior se perdeu.
+        if (canRetry && allowed()) setTimeout(() => post(false), 500);
+      };
+      void post(!!id);
+    }
     /* Eventos do site sem campos preenchidos no formulário. Clique no WhatsApp é uma interação distinta. */
     const layer = (event, params) => {
       if (!allowed()) return;
@@ -166,6 +182,7 @@
     const once = new Set(); // cada etapa do funil conta uma vez por visita
     const step = (t, label) => {
       if (!allowed()) return;
+      if (t === 'clique') { send({ t, label }); return; }
       const k = t + label;
       try { if (sessionStorage.getItem('iabr-' + k)) return; sessionStorage.setItem('iabr-' + k, '1'); } catch { if (once.has(k)) return; once.add(k); }
       send({ t, label });
@@ -176,7 +193,21 @@
     };
     window.IABRTrack = (t, label) => step(t, label || '');
 
-    send({ t: 'view', entry: first, ref: first ? ref : '', utm: first ? utm : undefined, lang: document.documentElement.lang || '' });
+    let networkView = false;
+    function recordView(entry = false) {
+      const view = { t: 'view', entry, ref: entry ? ref : '', utm: entry ? utm : undefined, lang: document.documentElement.lang || '' };
+      if (networkAllowed() && !networkView) {
+        networkView = true;
+        try {
+          if (!sessionStorage.getItem('iabr-network-view')) {
+            sessionStorage.setItem('iabr-network-view', '1');
+            view.network = true;
+          }
+        } catch {}
+      }
+      send(view);
+    }
+    recordView(first);
 
     /* Tempo na página (só enquanto a aba está visível) e até onde rolou */
     let since = document.visibilityState === 'visible' ? Date.now() : 0;
@@ -188,30 +219,45 @@
     addEventListener('scroll', measure, { passive: true, signal });
     measure();
     const flush = (leaving) => {
-      if (since) { acc += Date.now() - since; since = leaving === 'beat' ? Date.now() : 0; }
-      const dur = Math.round(acc / 1000);
+      if (since) {
+        const now = Date.now();
+        acc += Math.max(0, now - since);
+        since = leaving === 'beat' ? now : 0;
+      }
+      const dur = Math.floor(acc / 1000);
       if (dur >= 1 || maxScroll > sentScroll) {
         send({ t: 'tempo', dur, scroll: maxScroll }, leaving === true);
-        acc = 0; sentScroll = maxScroll;
+        acc -= dur * 1000;
+        sentScroll = maxScroll;
       }
     };
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(true); else since = Date.now(); }, { signal });
     addEventListener('pagehide', () => flush(true), { signal });
+    addEventListener('pageshow', (event) => {
+      if (!event.persisted) return;
+      recordView();
+      if (!since && document.visibilityState === 'visible') since = Date.now();
+    }, { signal });
     // Aviso a cada 20 s enquanto a pessoa está na página: o tempo não se perde se o navegador fechar de repente
     const heartbeat = setInterval(() => { if (document.visibilityState === 'visible') flush('beat'); }, 20000);
 
     /* Cliques: conversa (WhatsApp, e-mail) e botões do site */
-    document.addEventListener('click', (e) => {
-      const a = e.target.closest && e.target.closest('a, button');
-      if (!a) return;
+    const recordClick = (e) => {
+      if (!e.isTrusted || !allowed()) return;
+      const a = e.target?.closest?.('a[href], button, [role="button"]');
+      if (!a || a.closest('.privacy-consent, .privacy-consent-preferences') || a.matches(':disabled, [aria-disabled="true"]')) return;
+      if (e.type === 'auxclick' && (e.button !== 1 || a.tagName !== 'A')) return;
       const href = a.getAttribute('href') || '';
-      if (a.hasAttribute('data-wa') || /wa\.me\//.test(href)) { send({ t: 'whatsapp' }); layer('contact_whatsapp_click', {}); return; }
-      if (/^mailto:/i.test(href)) { send({ t: 'email' }); layer('contact_email_click', {}); return; }
-      if (a.matches('.btn, .nav-cta, [data-cta]') && a.type !== 'submit') {
-        const label = (a.getAttribute('data-cta') || a.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 40);
-        if (label) send({ t: 'clique', label });
+      if (a.hasAttribute('data-wa') || /^https?:\/\/(?:wa\.me|(?:api|web)\.whatsapp\.com)\//i.test(href)) {
+        send({ t: 'whatsapp' }); layer('contact_whatsapp_click', {}); return;
       }
-    }, { capture: true, passive: true, signal });
+      if (/^mailto:/i.test(href)) { send({ t: 'email' }); layer('contact_email_click', {}); return; }
+      const label = (a.getAttribute('data-cta') || a.getAttribute('aria-label') || a.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+      if (label) send({ t: 'clique', label });
+    };
+    const clickOptions = { capture: true, passive: true, signal };
+    document.addEventListener('click', recordClick, clickOptions);
+    document.addEventListener('auxclick', recordClick, clickOptions);
 
     /* Funil: começou a preencher o e-mail do topo ou o formulário */
     document.addEventListener('focusin', (e) => {

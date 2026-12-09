@@ -37,6 +37,33 @@
   text-underline-offset: 2px;
 }
 
+.privacy-consent-network {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: start;
+  gap: 10px;
+  font-size: 14px;
+}
+
+.privacy-consent-network input {
+  width: 16px;
+  height: 16px;
+  margin: 3px 0 0;
+  accent-color: #161616;
+  cursor: pointer;
+}
+
+.privacy-consent-network label {
+  display: inline-block;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.privacy-consent-network p {
+  margin-top: 3px;
+  font-size: 13px;
+}
+
 .privacy-consent-actions {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -92,7 +119,7 @@
   text-underline-offset: 2px;
 }
 
-.privacy-consent :is(a, button):focus-visible,
+.privacy-consent :is(a, button, input):focus-visible,
 .privacy-consent-preferences:focus-visible {
   outline: 2px solid #161616;
   outline-offset: 2px;
