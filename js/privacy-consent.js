@@ -3,17 +3,18 @@
 
   const key = 'iabr-analytics-consent-v1';
   const changeEvent = 'iabr:privacy-change';
+  const analyticsChoices = ['accepted', 'accepted_ads', 'accepted_ads_v2'];
   const english = document.documentElement.lang.toLowerCase().startsWith('en');
   const copy = english ? {
     title: 'Cookie preferences',
-    description: 'Analytics help us improve the site. You can also allow us to measure whether ChatGPT ads led to a submitted contact form.',
+    description: 'Analytics help us improve the site. You can also allow us to measure whether ChatGPT or Google ads led to a submitted contact form.',
     policy: 'Privacy Policy',
     minimum: 'Essential only',
     accept: 'Allow analytics',
     ads: 'Allow analytics and ad measurement',
   } : {
     title: 'Preferências de cookies',
-    description: 'Usamos estatísticas para melhorar o site. Você também pode permitir que a gente meça se anúncios do ChatGPT geraram envios do formulário de contato.',
+    description: 'Usamos estatísticas para melhorar o site. Você também pode permitir que a gente meça se anúncios do ChatGPT ou do Google geraram envios do formulário de contato.',
     policy: 'Política de Privacidade',
     minimum: 'Aceitar o mínimo',
     accept: 'Aceitar estatísticas',
@@ -27,8 +28,9 @@
   }
 
   window.IABRPrivacy = {
-    allowsAnalytics: () => ['accepted', 'accepted_ads'].includes(readChoice()),
-    allowsAdsMeasurement: () => readChoice() === 'accepted_ads',
+    allowsAnalytics: () => analyticsChoices.includes(readChoice()),
+    allowsAdsMeasurement: () => ['accepted_ads', 'accepted_ads_v2'].includes(readChoice()),
+    allowsGoogleAdsMeasurement: () => readChoice() === 'accepted_ads_v2',
   };
 
   const banner = document.createElement('section');
@@ -66,7 +68,7 @@
 
   function syncChoice() {
     const choice = readChoice();
-    if (!openedFromFooter) banner.hidden = ['accepted', 'accepted_ads', 'rejected'].includes(choice);
+    if (!openedFromFooter) banner.hidden = choice === 'rejected' || analyticsChoices.includes(choice);
     window.dispatchEvent(new Event(changeEvent));
   }
 
@@ -84,7 +86,7 @@
 
   banner.querySelector('.privacy-consent-minimum').addEventListener('click', () => choose('rejected'));
   banner.querySelector('.privacy-consent-accept').addEventListener('click', () => choose('accepted'));
-  banner.querySelector('.privacy-consent-ads').addEventListener('click', () => choose('accepted_ads'));
+  banner.querySelector('.privacy-consent-ads').addEventListener('click', () => choose('accepted_ads_v2'));
   banner.addEventListener('keydown', event => {
     if (event.key === 'Escape' && openedFromFooter && readChoice()) closePreferences();
   });
