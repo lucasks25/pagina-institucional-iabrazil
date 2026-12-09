@@ -8,6 +8,41 @@
   let stopTracking;
   window.IABRTrack = noop;
   const openAIReferenceKey = 'iabr-openai-click';
+  const googleAdsDestination = 'AW-18618252788/ZxIBCKyonMgdEPT7761F';
+  const googleAdsTagId = googleAdsDestination.split('/')[0];
+  let googleAdsEnabled = false;
+  let googleAdsTagStarted = false;
+
+  function syncGoogleAds(enabled) {
+    if (enabled === googleAdsEnabled) return;
+    googleAdsEnabled = enabled;
+    const measurementConsent = enabled ? 'granted' : 'denied';
+
+    if (!googleAdsTagStarted) {
+      window.dataLayer ||= [];
+      window.gtag ||= function () { window.dataLayer.push(arguments); };
+      window.gtag('consent', 'default', {
+        ad_storage: 'denied',
+        ad_user_data: 'denied',
+        ad_personalization: 'denied',
+        analytics_storage: 'denied',
+      });
+    }
+
+    window.gtag('consent', 'update', {
+      ad_storage: measurementConsent,
+      ad_user_data: measurementConsent,
+    });
+    if (googleAdsTagStarted) return;
+
+    window.gtag('js', new Date());
+    window.gtag('config', googleAdsTagId, { send_page_view: false });
+    const script = document.createElement('script');
+    script.async = true;
+    script.src = `https://www.googletagmanager.com/gtag/js?id=${googleAdsTagId}`;
+    document.head.append(script);
+    googleAdsTagStarted = true;
+  }
 
   function syncOpenAIReference(allowed) {
     try {
@@ -36,6 +71,8 @@
     try { optedOut ||= Boolean(localStorage.getItem('iabr-no-track')); } catch {}
     const analyticsAllowed = privacy?.allowsAnalytics() && !optedOut && !/bot|crawl|spider|headless|lighthouse/i.test(navigator.userAgent);
     syncOpenAIReference(analyticsAllowed && privacy.allowsAdsMeasurement?.());
+    syncGoogleAds(Boolean(analyticsAllowed && privacy.allowsGoogleAdsMeasurement?.() &&
+      ['iabrazil.com', 'www.iabrazil.com'].includes(location.hostname)));
     if (!analyticsAllowed) {
       stopTracking?.();
       stopTracking = undefined;
@@ -67,12 +104,12 @@
     // Anúncio sem UTM (só com o código do Google) conta como anúncio, não como acesso direto
     if (Object.keys(ads).length && !utm.utm_source) Object.assign(utm, { utm_source: 'google', utm_medium: 'cpc' });
 
-    // Limpa o endereço: depois de lida, a campanha não precisa ficar visível na barra do navegador
-    // Com a tag do Google (Ads/GA4) na página, o endereço fica intacto: ela precisa ler gclid e UTM para atribuir a conversão
+    // Preserva identificadores de anúncio mesmo antes da autorização para o Google Ads.
+    // Se a pessoa autorizar depois, a tag poderá ler a referência de clique.
     const googleTag = !!document.querySelector('script[src*="googletagmanager.com"]');
-    if (!googleTag && (Object.keys(utm).length || Object.keys(ads).length)) {
+    if (!googleTag && !Object.keys(ads).length && Object.keys(utm).length) {
       try {
-        Object.keys(utm).concat(Object.keys(ads)).forEach((k) => q.delete(k));
+        Object.keys(utm).forEach((k) => q.delete(k));
         const rest = q.toString();
         history.replaceState(history.state, '', location.pathname + (rest ? `?${rest}` : '') + location.hash);
       } catch {}
@@ -114,11 +151,15 @@
         fetch('/api/track', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: data, signal }).catch(() => {});
       } catch {}
     };
-    /* Eventos no formato do Google (dataLayer). Ficam parados até existir um GA4/Google Ads configurado;
-       nunca levam nome, e-mail, telefone ou texto digitado. Clique no WhatsApp não é contato recebido. */
+    /* Eventos do site sem campos preenchidos no formulário. Clique no WhatsApp é uma interação distinta. */
     const layer = (event, params) => {
       if (!allowed()) return;
-      try { window.dataLayer.push({ event, page_path: location.pathname, ...params }); } catch {}
+      try {
+        window.dataLayer.push({ event, page_path: location.pathname, ...params });
+        if (event === 'generate_lead' && googleAdsEnabled) {
+          window.gtag('event', 'conversion', { send_to: googleAdsDestination });
+        }
+      } catch {}
     };
     const LAYER = { form_inicio: 'lead_form_start', case_view: 'case_view' };
 
