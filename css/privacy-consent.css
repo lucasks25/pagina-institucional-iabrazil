@@ -43,6 +43,10 @@
   gap: 8px;
 }
 
+.privacy-consent-ads {
+  grid-column: 1 / -1;
+}
+
 .privacy-consent-actions button {
   min-height: 48px;
   padding: 10px 8px;
