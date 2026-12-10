@@ -83,6 +83,20 @@ test('existing consent and the essential-only option never authorize IP storage'
   assert.equal(fresh.requests.length, 0);
 });
 
+test('the Google Ads base tag uses the standard configuration once after ads consent', () => {
+  const { context, document, thirdPartyScripts } = browser({ choice: 'accepted' });
+  assert.deepEqual(thirdPartyScripts, []);
+  const allowAds = document.banner.querySelector('.privacy-consent-ads');
+  allowAds.click();
+  allowAds.click();
+  assert.deepEqual(thirdPartyScripts, ['https://www.googletagmanager.com/gtag/js?id=AW-18618252788']);
+  const commands = Array.from(context.dataLayer, args => Array.from(args));
+  const config = commands.filter(([command]) => command === 'config');
+  assert.deepEqual(config, [['config', 'AW-18618252788']]);
+  assert.equal(commands[0][2].ad_personalization, 'denied');
+  assert.equal(commands[1][2].ad_storage, 'granted');
+});
+
 test('explicit IP permission marks one view per tab and leaves ads optional', () => {
   const sessionStorage = storage();
   const { context, document, requests, localStorage, thirdPartyScripts } = browser({ sessionStorage });

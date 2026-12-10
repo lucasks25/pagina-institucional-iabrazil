@@ -34,7 +34,7 @@
     if (googleAdsTagStarted) return;
 
     window.gtag('js', new Date());
-    window.gtag('config', googleAdsTagId, { send_page_view: false });
+    window.gtag('config', googleAdsTagId);
     const script = document.createElement('script');
     script.async = true;
     script.src = `https://www.googletagmanager.com/gtag/js?id=${googleAdsTagId}`;
