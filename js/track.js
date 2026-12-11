@@ -1,5 +1,5 @@
 /* IA BRAZIL — estatísticas próprias com consentimento. O código da visita dura enquanto
-   a aba estiver aberta. A coleta de IP requer uma permissão extra nas preferências. */
+   a aba estiver aberta. O registro de IP depende do aceite das estatísticas no aviso atualizado. */
 (() => {
   'use strict';
   const noop = () => {};

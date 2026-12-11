@@ -76,8 +76,8 @@ test('existing consent and the essential-only option never authorize IP storage'
   assert.equal(existing.requests.length, 1);
   assert.equal(existing.requests[0].network, undefined);
   assert.equal(existing.thirdPartyScripts.length, 1);
+  assert.equal(existing.document.banner.hidden, false);
   const fresh = browser();
-  fresh.document.banner.querySelector('#privacy-consent-network').checked = true;
   fresh.document.banner.querySelector('.privacy-consent-minimum').click();
   assert.equal(fresh.context.IABRPrivacy.allowsNetworkDetails(), false);
   assert.equal(fresh.requests.length, 0);
@@ -97,10 +97,9 @@ test('the Google Ads base tag uses the standard configuration once after ads con
   assert.equal(commands[1][2].ad_storage, 'granted');
 });
 
-test('explicit IP permission marks one view per tab and leaves ads optional', () => {
+test('accepting analytics marks one view per tab and leaves ads optional', () => {
   const sessionStorage = storage();
   const { context, document, requests, localStorage, thirdPartyScripts } = browser({ sessionStorage });
-  document.banner.querySelector('#privacy-consent-network').checked = true;
   document.banner.querySelector('.privacy-consent-accept').click();
   assert.equal(context.IABRPrivacy.allowsNetworkDetails(), true);
   assert.equal(requests[0].network, true);
@@ -117,11 +116,10 @@ test('a transient response retries with the same event ID', async () => {
   assert.ok(requests[0].eid);
 });
 
-test('turning on IP permission on an open page never creates a duplicate pageview', () => {
+test('renewing consent on an open page never creates a duplicate pageview', () => {
   const sessionStorage = storage();
   const { context, requests } = browser({ choice: 'accepted', sessionStorage });
   const { document } = context;
-  document.banner.querySelector('#privacy-consent-network').checked = true;
   document.banner.querySelector('.privacy-consent-accept').click();
   assert.equal(requests.length, 1);
   const navigation = browser({ choice: 'accepted_network', sessionStorage });
